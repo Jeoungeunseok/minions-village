@@ -4,3 +4,6 @@
 node_modules/
 *.xlsx
 *.csv
+guild-v1.json
+names.json
+minions-village-access.txt

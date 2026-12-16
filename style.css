@@ -90,3 +90,22 @@ select{font:inherit;font-size:14px;color:#fbf6e7;background:#111c39;border:1px s
   #custom{max-height:none}
   #choices{overflow:visible}
 }
+[hidden],.locked>header,.locked>footer,.locked>main,body:not(.locked)>#entry{display:none!important}
+#entry{height:100dvh;overflow:auto;display:flex;background:linear-gradient(#12224a21,#10143154),url(village.png) center/cover}
+.welcome{margin:auto;width:min(410px,90vw);padding:22px 28px;text-align:center;box-shadow:0 0 0 4px #151735,0 8px 0 3px #090f25,0 20px 50px #100f2999}
+#party{display:flex;justify-content:center;align-items:end;gap:0}
+#party canvas{width:min(26%,10dvh)}
+#party canvas:nth-child(2){width:min(32%,13dvh)}
+.welcome h1{font-size:clamp(24px,5vw,31px);color:#ffe095;text-shadow:0 3px #582b26;margin:8px 0 22px;letter-spacing:-1px}
+.welcome form{display:grid;gap:12px}
+.welcome label{font-size:15px;color:#fff1cb}
+.welcome input,.welcome select{width:100%;font-size:16px;min-width:0}
+.welcome select{padding:12px;background:#fff8e7;color:#14234a}
+.remember{gap:8px;font-weight:500}
+.remember input{flex:none;width:18px;accent-color:#ffbf49;box-shadow:none;margin:0}
+#notice:not(:empty){margin-top:14px;color:#ffdaa0;font-size:14px}
+#retry{margin-top:10px}
+.identity{display:flex;align-items:center;gap:6px;font-size:14px}
+.identity strong{margin-right:auto;overflow-wrap:anywhere}
+.identity button{color:#ffe193;font-size:13px;white-space:nowrap}
+button:disabled{opacity:.65;cursor:wait}

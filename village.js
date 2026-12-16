@@ -2,11 +2,12 @@ const $=id=>document.getElementById(id)
 const town=$('town'),world=$('world')
 const names=['새싹','단풍','오후','초코','라떼','달빛','모모','호두','소라','복숭아']
 const starts=[[.5,.805],[.16,.69],[.36,.55],[.8,.77],[.64,.57],[.26,.81],[.69,.73],[.345,.68],[.565,.497],[.89,.67]]
+names[0]=window.villageName
+const profileKey='village-look-'+names[0]
 let look=0, savedBody
 try{
-  const saved=JSON.parse(localStorage.getItem('village-profile'))
-  if(saved && Number.isInteger(saved.look) && looks[saved.look] && typeof saved.name==='string'){
-    names[0]=saved.name
+  const saved=JSON.parse(localStorage.getItem(profileKey))
+  if(saved && Number.isInteger(saved.look) && looks[saved.look]){
     look=saved.look
     if(Number.isInteger(saved.body) && bodies[saved.body])savedBody=saved.body
   }
@@ -224,7 +225,7 @@ $('family').onchange=()=>{
   $('choices').scrollTop=0
 }
 $('edit').onclick=()=>{
-  $('nick').value=me.tag.textContent
+  $('nick').textContent=me.tag.textContent
   selected=me.skin
   chosenBody=me.body
   $('family').value=''
@@ -234,8 +235,6 @@ $('edit').onclick=()=>{
 }
 $('custom').onsubmit=e=>{
   e.preventDefault()
-  const name=$('nick').value.trim()
-  if(!name)return
   const other=actors.find(a=>a!==me&&a.skin===selected)
   if(other){
     other.skin=me.skin
@@ -243,9 +242,8 @@ $('custom').onsubmit=e=>{
   }
   me.skin=selected
   me.body=chosenBody
-  me.tag.textContent=name
   drawIcon(portrait,selected,chosenBody)
-  try{localStorage.setItem('village-profile',JSON.stringify({name,look:selected,body:chosenBody}))}catch{}
+  try{localStorage.setItem(profileKey,JSON.stringify({look:selected,body:chosenBody}))}catch{}
   $('profile').close()
   centerMe()
   speak(me,'반가워요!',true)

@@ -1,0 +1,1 @@
+{"name":"minions-village","private":true,"type":"module","scripts":{"test":"node --test tests/auth.test.js && node tests/sprites.cjs"},"dependencies":{"@vercel/blob":"2.9.0"}}

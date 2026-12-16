@@ -2,3 +2,9 @@ README.md
 *.xlsx
 *.csv
 .env*
+preview/
+tests/
+server/dev.js
+guild-v1.json
+names.json
+minions-village-access.txt

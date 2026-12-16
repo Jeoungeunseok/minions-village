@@ -4,6 +4,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>미니언즈 빌리지 · 길드 광장</title>
 <link rel="stylesheet" href="style.css">
+<body class="locked">
+<section id="entry" aria-label="길드 입장">
+  <div class="panel welcome">
+    <div id="party" aria-hidden="true"></div>
+    <h1>미니언즈 빌리지</h1>
+    <form id="unlock" hidden>
+      <label for="pass">길드 공용 암호</label>
+      <input type="password" id="pass" placeholder="길드에서 받은 암호" required maxlength="128" autocomplete="current-password">
+      <button class="gold">길드원 확인</button>
+    </form>
+    <form id="pick" hidden>
+      <label for="roster">본캐 닉네임</label>
+      <select id="roster" required></select>
+      <label class="remember"><input type="checkbox" id="remember"> 이 기기에서 30일 기억하기</label>
+      <button class="gold">마을 입장하기</button>
+      <button type="button" class="leave">처음으로</button>
+    </form>
+    <div id="notice" role="status">입장 정보를 확인하고 있어요…</div>
+    <button id="retry" hidden>다시 시도</button>
+  </div>
+</section>
 <main id="world" aria-label="길드 광장">
   <div id="town"><div class="glow"></div></div>
 </main>
@@ -24,7 +45,7 @@
 <dialog id="profile" class="panel">
   <form id="custom">
     <h2>내 캐릭터</h2>
-    <label>닉네임<input id="nick" maxlength="8" required></label>
+    <div class="identity"><strong id="nick"></strong><button type="button" id="switch">닉네임 변경</button><button type="button" class="leave">로그아웃</button></div>
     <div id="bodies" role="group" aria-label="캐릭터 선택"></div>
     <div class="class-bar">
       <select id="family" aria-label="계열 필터"><option value="">전체 직업 (21)</option></select>
@@ -42,5 +63,6 @@
   <button class="gold cancel">확인</button>
 </dialog>
 <script src="sprites.js"></script>
-<script src="village.js"></script>
+<script src="entry.js"></script>
+</body>
 </html>
