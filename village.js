@@ -12,7 +12,7 @@ try{
 }catch{}
 function canvas(){
   const c=document.createElement('canvas')
-  c.width=c.height=32
+  c.width=c.height=40
   return c
 }
 const actors=starts.map(([x,y],id)=>{
@@ -119,9 +119,11 @@ function update(now){
     const tick=now+a.id*673
     const step=held||a.target?[1,0,-1,0][Math.floor(tick/125)%4]:0
     const blink=tick%3900<155
-    const frame=[a.skin,step,held,a.flip,blink].join()
+    const phase=[0,1,2,5,6,8].includes(a.skin)?Math.floor(tick/280)%4:0
+    const frame=[a.skin,step,held,a.flip,blink,phase].join()
     if(a.frame!==frame){
-      sprite(a.art,a.skin,step,held,a.flip,blink)
+      sprite(a.art,a.skin,step,held,a.flip,blink,phase)
+      a.el.title=looks[a.skin][0]
       a.frame=frame
     }
   }
@@ -180,7 +182,7 @@ function select(i){
   selected=i
   Array.from($('choices').children).forEach((btn,j)=>btn.setAttribute('aria-pressed',String(j===i)))
 }
-looks.slice(0,6).forEach(([name],i)=>{
+looks.forEach(([name],i)=>{
   const btn=document.createElement('button'),icon=canvas()
   sprite(icon,i)
   btn.type='button'
