@@ -25,8 +25,13 @@
   <form id="custom">
     <h2>내 캐릭터</h2>
     <label>닉네임<input id="nick" maxlength="8" required></label>
-    <div id="choices"></div>
-    <button type="button" class="cancel">취소</button> <button class="gold">저장하기</button>
+    <div id="bodies" role="group" aria-label="캐릭터 선택"></div>
+    <div class="class-bar">
+      <select id="family" aria-label="계열 필터"><option value="">전체 직업 (21)</option></select>
+      <a id="official" target="_blank" rel="noopener noreferrer"></a>
+    </div>
+    <div id="choices" role="group" aria-label="직업 선택"></div>
+    <div class="actions"><button type="button" class="cancel">취소</button> <button class="gold">저장하기</button></div>
   </form>
 </dialog>
 <dialog id="guide" class="panel">

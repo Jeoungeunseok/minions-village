@@ -90,10 +90,19 @@ const single = [
 '.....#tt#.#t#.....',
 '....#####.####....'
 ]
-const looks = [
-  ['화염술사',single], ['빙결술사',tall], ['전격술사',single],
-  ['전사',short], ['궁수',tall], ['힐러',short], ['음유시인',single],
-  ['격투가',short], ['도적',tall], ['성기사',short]
+// Keep the first ten indices stable for profiles saved by the original village.
+const bodies=[single,short,tall]
+const bodyNames=['스튜어트','밥','케빈']
+const families={warrior:'전사',archer:'궁수',mage:'마법사',healer:'힐러',bard:'음유시인',thief:'도적'}
+// Name, suggested body, class family, official class page number.
+const looks=[
+  ['화염술사',single,'mage',4],['빙결술사',tall,'mage',5],['전격술사',single,'mage',2],
+  ['전사',short,'warrior',3],['궁수',tall,'archer',2],['힐러',short,'healer',3],
+  ['음유시인',single,'bard',2],['격투가',short,'thief',3],['도적',tall,'thief',2],
+  ['기사',short,'warrior',2],['대검전사',tall,'warrior',4],['검술사',single,'warrior',5],
+  ['석궁사수',short,'archer',3],['장궁병',tall,'archer',4],['마법사',single,'mage',3],
+  ['암흑술사',tall,'healer',2],['사제',single,'healer',4],['수도사',short,'healer',5],
+  ['댄서',short,'bard',3],['악사',tall,'bard',4],['듀얼블레이드',single,'thief',4]
 ]
 Object.assign(palette,{
   R:'ff3924', F:'ff7529', D:'990e27', K:'390f27', Y:'ffbd28', L:'fff389',
@@ -140,19 +149,6 @@ const hood=[
  '.#MEMMHHHHHHHMMHH#.',
  '.#MMHH#######HHMH#.',
  '#MMH#.........#HHH#',
- '#MH#...........#HH#',
- '#MH#............#H#',
- '#MH#............#H#',
- '#MH#............#H#',
- '#MH#............#H#',
- '#MH#............#H#',
- '#MMH#..........#HH#',
- '.#MH#..........#H#.',
- '.#MMH#........#HH#.',
- '..#MMHH#....#HHH#..',
- '...#MMMH####HHH#...',
- '....#HHHMMMMHH#....',
- '.....#########.....'
 ]
 const wing=[
  'W#.......','WW#......','WWW##....','WCWWW##..',
@@ -186,13 +182,10 @@ const armor=[
  '.....#gggggggggg#.....',
  '......##########......'
 ]
-const purple={R:'V',D:'U',F:'P',K:'T',Y:'I',L:'w'}
-const gold={G:'Y',g:'s',v:'L',w:'W'}
-const night={M:'t',H:'X',E:'a'}
-
 // All sprites share a 40px frame. Accessories move with the torso, feet alternate.
-function sprite(canvas,index,step=0,held=false,flip=false,blink=false,phase=0){
-  const [job,base]=looks[index]
+function sprite(canvas,index,step=0,held=false,flip=false,blink=false,phase=0,body){
+  const [job,defaultBase]=looks[index]
+  const base=bodies[body]||defaultBase
   const ctx=canvas.getContext('2d')
   ctx.setTransform(flip?-1:1,0,0,1,flip?40:0,0)
   ctx.clearRect(0,0,40,40)
@@ -211,12 +204,24 @@ function sprite(canvas,index,step=0,held=false,flip=false,blink=false,phase=0){
   }
   const at=(rows,x,y,tint,mirror)=>draw(rows,20+x,top+y,tint,mirror)
   const pulse=phase%2
-  if(job==='화염술사'||job==='전격술사')at(cape,-13,9,index===2?purple:{})
-  if(job==='성기사')at(cape,-13,11,{R:'W',D:'C'})
-  if(job==='빙결술사')at(cape,-13,18,{R:'J',D:'A',Y:'I'})
+  // Anchor hats at the top of the goggles and clothes just above the feet.
+  const eye=base===tall?7:4
+  const chest=base.length-10
+  function hat(rows,x,tint){at(rows,x,Math.max(-top,eye-rows.length),tint)}
+  function wear(rows,x,dy=0,tint){at(rows,x,chest+dy,tint)}
+  function cloak(main,shade,trim){
+    wear(cape,-13,-3,{R:main,D:shade,Y:trim})
+  }
+  if(job==='기사')cloak('Y','z','L')
+  if(job==='화염술사')cloak('D','K','R')
+  if(job==='전격술사')cloak('U','T','J')
+  if(job==='빙결술사')cloak('W','C','I')
+  if(job==='암흑술사')cloak('T','X','s')
+  if(job==='댄서')cloak('R','D','Y')
   if(job==='힐러'){
-    at(wing,-19,9-pulse)
-    at(wing,10,9-pulse,{},true)
+    const reach=base===short?18:16
+    wear(wing,-reach,-5-pulse)
+    at(wing,reach-9,chest-5-pulse,{},true)
   }
   const legs=base===single?3:2
   const crop=base===tall?4:0 // Tuck the hair inside the hood.
@@ -233,65 +238,162 @@ function sprite(canvas,index,step=0,held=false,flip=false,blink=false,phase=0){
     else if(base===short)at(['wwww..wwww','####..####'],-4,7)
     else at(['oooo.oooo','####g####'],-2,11)
   }
+  function scarf(light,dark){
+    wear(['#RR........RR#','.DRRRRRRRRRRD.','..DDRRRRRRDD..','....DDDDDD....'],-7,0,{R:light,D:dark})
+  }
+  function robe(main,shadow,trim){
+    wear(['#JIIIJJJJIIIJ#','#AJJIJWWJIJJA#','#AJJJIWWIJJJA#','#AJJJJIIJJJJA#','#AJJJJIJJJJJA#','#AIIIIIIIIIIA#','##############'],-7,1,{J:main,A:shadow,I:trim})
+  }
+  function cowl(main,shade,edge){
+    // Leave the wider two-eye goggles exposed and extend the veil to the shoulders.
+    const tint={M:main,H:shade,E:edge}
+    at(hood.slice(0,6),-9,eye-6,tint)
+    const width=base===short?10:9
+    at(['#MMH'],-width-1,eye,tint)
+    at(['HMM#'],width-3,eye,tint)
+    for(let y=eye+1;y<chest+1;y++){
+      at(['#MH'],-width-1,y,tint)
+      at(['HM#'],base===tall && y<eye+8?10:width-1,y,tint)
+    }
+    if(base===tall)at(['HM#'],9,eye+8,tint)
+    scarf(main,shade)
+  }
+  function plume(main,edge){
+    at(['...#####','..#EEEMM#','.#EMM##MM#','#MM##..#M#','#M#.....#M'],5,eye-9,{M:main,E:edge})
+  }
+  function note(color){
+    at(['.MMMM','.M..M','.M.MM','MM.MM','MM...'],11,eye+1-pulse,{M:color})
+  }
+  const beret=['.......###.....','....###DDD###..','..##FFRRRRRDD#.','.#FFRRRRRRRRDD#','#FRRRRRRRRRDDD#','#RRRRRRRRDDYYD#','.##DDDDDDDYLY#.','...##########..']
+  const cap=['..........######','......####GGGGG#','..####GGGGGGGgg#','.#GGGGGGGGggggg#','#gggggggggggggg#','.##############.','.gGgggggggggGg..','..##############','........#######.']
+  const cross=['..Y..','..Y..','YYYYY','..Y..','..Y..']
   switch(job){
     case '화염술사':
-    case '전격술사':
-      at(wizard,-11,-10,index===2?purple:{})
-      at(['DD.......DD','.RR.YYY.RR.','..DYLLLYD..','....YYY....'],-5,12,index===2?purple:{})
-      if(index===0){
-        at(['...D.....','...RD....','..DRF.D..','D.RRF.RD.','DRFYRFRD.','DRFYYYRD.','.RFYLYF..','..FLLY...','...YY....'],9,5-pulse)
-        at(['Y....F','...L..'],10,2-phase)
-      }else{
-        at(['....TYYT','...TLYT.','..TLYT..','.TLYYYYT','TYYYYYT.','TTTLYT..','..TYT...','.TYT....','.T......'],10,4-pulse)
-        at(['.P.','PwP','.P.'],-15,6+phase)
-      }
+      hat(cap,-8,{G:'a',g:'t'})
+      robe('X','t','a')
+      scarf('D','K')
+      wear(['DDDD#','..DDDD#','....#DDD'],5,1)
+      at(['...D.....','...RD....','..DRF.D..','D.RRF.RD.','DRFYRFRD.','DRFYYYRD.','.RFYLYF..','..FLLY...','...YY....'],10,eye+2-pulse)
+      at(['Y....F','...L..'],11,eye-phase)
       break
     case '빙결술사':
-      at(hood,-9,2,{M:'J',E:'I',H:'A'})
-      at(['#IJJAAAAAAJJI#','#IJJJIIIIJJJI#','#AJJJJWWJJJJA#','#AJJJWIIWJJJA#','#AJJWJWWJWJJA#','#AJJJJIIJJJJA#','#AIIIIWWIIIIA#','##############'],-6,22)
-      for(const [x,y] of [[-4,0],[10,11-pulse]]){
-        at(['J..W..J','.W.I.W.','..WIW..','WIIWIIW','..WIW..','.W.I.W.','J..W..J'],x,y)
-      }
+      hat(wizard,-11,{R:'W',D:'C',F:'I',K:'m',Y:'Y',L:'W'})
+      robe('C','f','W')
+      scarf('J','A')
+      at(['J..W..J','.W.I.W.','..WIW..','WIIWIIW','..WIW..','.W.I.W.','J..W..J'],11,eye+3-pulse)
+      break
+    case '전격술사':
+      hat(wizard,-11,{R:'S',D:'T',F:'P',K:'f',Y:'I',L:'w'})
+      robe('U','T','C')
+      scarf('V','U')
+      at(['....TYYT','...TLYT.','..TLYT..','.TLYYYYT','TYYYYYT.','TTTLYT..','..TYT...','.TYT....','.T......'],11,eye+1-pulse)
+      at(['.P.','PwP','.P.'],-15,eye+phase)
+      break
+    case '마법사':
+      robe('W','g','T')
+      cowl('U','T','V')
+      at(['..PP..','.PWWP.','PWVVIP','PIVVWP','.PWWP.','..PP..'],11,eye+4-pulse)
+      break
+    case '기사':
+      at(['......####','....#LYYYY#','..#LYYs##Ys#','.#LYs#...#Y#','#Ys#.....#s#'], -2,eye-12)
+      at(helm,-10,eye-8,{g:'t',G:'a',v:'g',w:'G'})
+      wear(armor,-11,-1,{g:'t',G:'a',v:'z',w:'Y'})
+      wear(['########','#YssssY#','#saYaas#','#sYYYas#','#saYaas#','#saYaas#','#saYaas#','#saYaas#','.saaas.','..#s#..'],6,-2)
       break
     case '전사':
-    case '성기사':
-      if(job==='전사')at(['...######','..#FRRRRD#','.#FRDD###','#RDD##...','#DD#.....'], -3,-8)
-      else at(['Y...Y...Y','LY.YLY.YL','YLYLYLYLY','YYYYYYYYY'],-4,-8)
-      at(helm,-10,-4,index===9?gold:{})
-      at(armor,-11,13,index===9?gold:{})
-      if(job==='성기사'){
-        at(['..W..','..W..','WWWWW','..W..','..W..'],-2,16)
-        at(['.Y.','YRY','.Y.'],-1,0)
-      }
+      wear(armor,-11,-1,{w:'W',G:'W',v:'C'})
+      scarf('D','m')
+      wear(['..#####..','.#GgggG#.','#GmmmmmG#','#gmzzzmg#','#gmzGzmg#','#gmzzzmg#','#GmmmmmG#','.#GgggG#.','..#####..'],5,0)
+      break
+    case '대검전사':
+      hat(['..############..','.#GvwwvGGGGGgg#.','#GvwwvGGGGGGGgg#','#GvGGGGGGGGGGgg#','#gGggGGGGGGggGg#','#gggggggggggggg#'], -8)
+      wear(armor,-11,-1)
+      scarf('D','r')
+      wear(['DDDDDD#','..#RRRRR#','....####RR'],6,pulse)
+      break
+    case '검술사':
+      hat(['.....#######....','...##SSSSSSS#...','..#SXXXXSXXXS#..','.#SSSXXXXSXXXS#.','#SXXSXXXXXSXXX#.','#XXXSXX.XXX.XXX#'],-8)
+      at(['.####.','#SSSS#','#SXX#','#XX#','#XX#','.XX#'], -8,eye-8)
+      wear(armor,-11,-1,{G:'C',g:'f'})
+      scarf('B','N')
+      wear(['...N','..NB','.NB','NB'],-3,3)
       break
     case '궁수':
-      at(hood,-9,2)
-      at(['##.......','#WW#.....','#WLW#....','.#WLWW#..','.#WWLW#..','..##WLW#.','....##Y#.','......YY.','.......Y.'],-14,0)
-      at(['HHH......HHH','.MMHHHHHHMM.','..EEYYYYEE..','....YLLY....'],-5,20)
-      at(['.mY#','mY#','Y#','Y#','m#'],-1,24)
+    case '석궁사수':
+    case '음유시인':{
+      const bard=job==='음유시인',hunter=job==='석궁사수'
+      const tint=bard?{G:'L',g:'z',v:'Y'}:hunter?{G:'t',g:'m',v:'G'}:{G:'H',g:'m',v:'C'}
+      hat(['......####....','.....#GGGG#...','....#GGGGGG#..','...#GGGGGGGG#.','..#GGGGGGGGGG#','..#gggvvvgggg#','.##gggvYvgggg##','##GGGGGGGGGGGGG#','################'],-8,tint)
+      plume(bard?'V':hunter?'D':'C',bard?'J':hunter?'R':'W')
+      robe(hunter?'W':'m',hunter?'g':'c',hunter?'D':'z')
+      scarf(bard?'B':hunter?'D':'W',bard?'N':hunter?'r':'C')
+      if(bard){
+        wear(['.............##','............#Ym#','...........#Ym#','...####...#Ym#','..#YLLY###Ym#','.#YYLYYYmYm#','#YYLmmmYmY#','#YYLmmmYY#','#YLYYYYYY#','.#YYYYYY#','..######'],-6,-3)
+        note('M')
+      }else if(hunter){
+        wear(['#WWW#','#Cff#','#ggg#','#DDG#','#GDD#','#ggg#'],5,1)
+      }else wear(['...Y','..Ym','.Ym.','Ym..'],-2,3)
+      break
+    }
+    case '장궁병':
+      robe('h','m','o')
+      cowl('h','m','E')
+      scarf('g','t')
+      at(['.W..C','WC.CW','Gg.Gg','.z..z','.z..z','.z..z','.z..z'],11,eye-3)
       break
     case '힐러':
-      at(['....##########....','..##WWWWWWWWWW##..','.#WWWWWWMMWWWWWW#.','#WWWWWWMMMMWWWWWW#','#WWWWWWWMMWWWWWWW#','#WCCCCCCCCCCCCCCW#','#CW############WC#', '#CW#..........#WC#','#CW#..........#WC#','#CW#..........#WC#','#CW#..........#WC#','#CW#..........#WC#','#CW#..........#WC#','#CW#..........#WC#','#CWW..........WWC#'],-9,-2)
-      at(['#CWWWWWWWWWWC#','#WWCCWWWWCCWW#','#WWWWCMMCWWWW#','#WWWMMMMMMWWW#','#WWWWWMMWWWWW#','#WWWWWMMWWWWW#','#CCCCCCCCCCCC#'],-7,15)
-      at(['.YYYYYY.','Y......Y','.YYYYYY.'],-4,-6-pulse)
+      hat(['.....#####....','...##WWWWW##..','..#WWWYWWWWW#.','.#WWWYYYWWWWW#','#WWWWWYWWWWWW#','#EEEEEEEEEEEE#'], -7)
+      robe('W','C','E')
+      wear(cross,-2,2,{Y:'M'})
+      at(['.YYYYYY.','Y......Y','.YYYYYY.'],-4,eye-10-pulse)
       break
-    case '음유시인':
-      at(['.......###.....','....###DDD###..','..##FFRRRRRDD#.','.#FFRRRRRRRRDD#','#FRRRRRRRRRDDD#','#RRRRRRRRDDYYD#','.##DDDDDDDYLY#.','...##########..'],-8,-4)
-      at(['.............##','............#Ym#','...........#Ym#','...####...#Ym#','..#YLLY###Ym#','.#YYLYYYmYm#','#YYLmmmYmY#','#YYLmmmYY#','#YLYYYYYY#','.#YYYYYY#','..######'],-6,10)
-      at(['.MMMM','.M..M','.M.MM','MM.MM','MM...'],10,4-phase)
+    case '사제':
+      hat(['......##......','....##WW##....','..##WWWWWW##..','.#WWWWYYWWWW#.','#WWWWYYYYWWWW#','#WWWWWYYWWWWW#','#WWWWWWWWWWWW#','#zzzzzzzzzzzz#','#LLLLLLLLLLLL#','##############'],-7)
+      robe('W','z','Y')
+      wear(cross,-2,2)
+      wear(['#zzzzzz#','#YWWWWY#','#YWWWWY#','#zzzzzz#'],4,3)
+      break
+    case '암흑술사':
+      robe('T','X','g')
+      cowl('X','t','s')
+      at(['.Y.Y.','..Y..','..s..'],-2,eye-4)
+      wear(['#YYYYYYY#','#STTTTTS#','#STTPTTS#','#STPVPTS#','#STTPTTS#','#STTTTTS#','#YYYYYYY#'],4,pulse)
+      break
+    case '수도사':
+      robe('W','g','s')
+      cowl('W','g','s')
+      for(const x of [-11,6])wear(['.###.','#YWW#','#CCW#','#ssY#','#GGW#','.###.'],x,1)
+      break
+    case '댄서':
+      hat(beret,-8,{F:'p',R:'r',D:'K'})
+      at(['.DDD.','DRRRD','DRpRD','DRDDD','.DDD.','..Y..','..J..','..I..'],5,eye-6)
+      robe('W','D','Y')
+      wear(['..#...#...#..','..CW.WCW.WC..','#.WWCWWWCWW.#','CW.WWWWWWW.WC','.CWWWWWWWWWC.','..CzCWCWCzC..','....zzzzz....','......z......'],0,0)
+      break
+    case '악사':
+      hat(beret,-8,{F:'N',R:'X',D:'t'})
+      plume('C','W')
+      robe('N','X','Y')
+      scarf('W','C')
+      wear(['Y......Y','YIIIIIIY','YI.I.I.Y','YI.I.I.Y','YI.I.I.Y','.Y.I.IY.','..YYYY..'],5,1)
+      note('Y')
       break
     case '격투가':
-      at(['.################.','#FRRRRRRRRRRRRRRD#','#RRRRRRWWWWRRRRRD#','#DDDDDDDRRDDDDDDD#'],-9,0)
-      at(['..DDDRR#','.DRR###.','DRD#....','DRRRR#..','..#DDR#.'], -15,3)
+      cowl('Y','m','L')
       for(const side of [-1,1]){
-        at(['..####..','.#FFRR#.','#FFRRRD#','#FRRRRD#','#RRRRDD#','.#DDDD#.','.#WWWW#.','..####..'],side<0?-13:5,11+step*side,{},side>0)
+        wear(['..####..','.#WWCC#.','#CCaaWC#','#aWCCWC#','#CCaaWC#','.#mmmm#.','.#WWWW#.','..####..'],side<0?-13:5,-2+step*side,{},side>0)
       }
       break
     case '도적':
-      at(hood,-9,2,night)
-      at(['##############','#taattttttaat#','#tttttttttttt#','#XXXttttttXXX#','.##XXXXXXXX##.','...########...'],-6,14)
-      at(['#DDRRRRRRRDD#','.##DDDDDDD##.','...#######...'],-6,20)
-      at(['....#DDRR#','..##RRDD#','#RRDD##..','RDD#.....'],6,18-pulse)
+      hat(['.#..#....#..#...','.#D##R###R##R#..','..DRRRRRRRRRRD#.','.#RRDDRRDDDRRD#.','#RRDDRDDRRDDRRD#','#DDDRD.RDD.DDDD#'],-8)
+      robe('m','t','a')
+      scarf('t','X')
+      wear(['#G#','.#G#','..#G#','...#G#'],-3,2)
+      break
+    case '듀얼블레이드':
+      hat(cap,-8,{G:'c',g:'G'})
+      wear(armor,-11,-1,{G:'m',g:'a'})
+      wear(['G.....G','.G...G.','..G.G..','...W...','..G.G..','.G...G.','G.....G'],-3,0)
       break
   }
 }

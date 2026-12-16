@@ -2,12 +2,13 @@ const $=id=>document.getElementById(id)
 const town=$('town'),world=$('world')
 const names=['새싹','단풍','오후','초코','라떼','달빛','모모','호두','소라','복숭아']
 const starts=[[.5,.805],[.16,.69],[.36,.55],[.8,.77],[.64,.57],[.26,.81],[.69,.73],[.345,.68],[.565,.497],[.89,.67]]
-let look=0
+let look=0, savedBody
 try{
   const saved=JSON.parse(localStorage.getItem('village-profile'))
-  if(saved && looks[saved.look] && typeof saved.name==='string'){
+  if(saved && Number.isInteger(saved.look) && looks[saved.look] && typeof saved.name==='string'){
     names[0]=saved.name
     look=saved.look
+    if(Number.isInteger(saved.body) && bodies[saved.body])savedBody=saved.body
   }
 }catch{}
 function canvas(){
@@ -22,7 +23,8 @@ const actors=starts.map(([x,y],id)=>{
   el.append(art,tag)
   town.append(el)
   const skin=id===0?look:id===look?0:id
-  return {id,x,y,el,tag,art,rest:performance.now()+Math.random()*3500,skin}
+  const body=id===0 && savedBody!==undefined?savedBody:bodies.indexOf(looks[skin][1])
+  return {id,x,y,el,tag,art,body,rest:performance.now()+Math.random()*3500,skin}
 })
 const me=actors[0]
 let W,H,drag
@@ -119,11 +121,11 @@ function update(now){
     const tick=now+a.id*673
     const step=held||a.target?[1,0,-1,0][Math.floor(tick/125)%4]:0
     const blink=tick%3900<155
-    const phase=[0,1,2,5,6,8].includes(a.skin)?Math.floor(tick/280)%4:0
-    const frame=[a.skin,step,held,a.flip,blink,phase].join()
+    const phase=Math.floor(tick/280)%4
+    const frame=[a.skin,a.body,step,held,a.flip,blink,phase].join()
     if(a.frame!==frame){
-      sprite(a.art,a.skin,step,held,a.flip,blink,phase)
-      a.el.title=looks[a.skin][0]
+      sprite(a.art,a.skin,step,held,a.flip,blink,phase,a.body)
+      a.el.title=bodyNames[a.body]+' · '+looks[a.skin][0]
       a.frame=frame
     }
   }
@@ -177,36 +179,73 @@ $('toggle').onclick=$('closeLog').onclick=()=>{
   $('toggle').setAttribute('aria-expanded',String(!panel.hidden))
   $('log').scrollTop=$('log').scrollHeight
 }
-let selected
-function select(i){
-  selected=i
-  Array.from($('choices').children).forEach((btn,j)=>btn.setAttribute('aria-pressed',String(j===i)))
-}
-looks.forEach(([name],i)=>{
-  const btn=document.createElement('button'),icon=canvas()
-  sprite(icon,i)
-  btn.type='button'
-  btn.append(icon,name)
-  btn.onclick=()=>select(i)
-  $('choices').append(btn)
-})
+let selected,chosenBody
 const portrait=$('edit').querySelector('canvas')
-sprite(portrait,look)
+const drawIcon=(icon,job,body)=>sprite(icon,job,0,false,false,false,0,body)
+drawIcon(portrait,look,me.body)
+
+function choice(group,label,click){
+  const btn=document.createElement('button')
+  btn.type='button'
+  btn.append(canvas(),label)
+  btn.onclick=click
+  $(group).append(btn)
+  return btn
+}
+const bodyButtons=bodyNames.map((label,i)=>choice('bodies',label,()=>{
+  chosenBody=i
+  refreshChoices()
+}))
+const jobButtons=looks.map(([label],i)=>choice('choices',label,()=>{
+  selected=i
+  refreshChoices()
+}))
+for(const [key,label] of Object.entries(families)){
+  $('family').add(new Option(label+' 계열',key))
+}
+function refreshChoices(){
+  const [job,,group,num]=looks[selected]
+  $('official').href='https://mabinogimobile.nexon.com/Info/Class?'+group+'='+num
+  $('official').textContent=job+' 공식 소개 ↗'
+  bodyButtons.forEach((btn,i)=>{
+    btn.setAttribute('aria-pressed',String(i===chosenBody))
+    drawIcon(btn.firstChild,selected,i)
+  })
+  jobButtons.forEach((btn,i)=>{
+    btn.hidden=!!$('family').value && looks[i][2]!==$('family').value
+    btn.setAttribute('aria-pressed',String(i===selected))
+    if(!btn.hidden)drawIcon(btn.firstChild,i,chosenBody)
+  })
+}
+$('family').onchange=()=>{
+  const group=$('family').value
+  if(group && looks[selected][2]!==group)selected=looks.findIndex(row=>row[2]===group)
+  refreshChoices()
+  $('choices').scrollTop=0
+}
 $('edit').onclick=()=>{
   $('nick').value=me.tag.textContent
-  select(me.skin)
+  selected=me.skin
+  chosenBody=me.body
+  $('family').value=''
+  refreshChoices()
   $('profile').showModal()
+  jobButtons[selected].scrollIntoView({block:'nearest'})
 }
 $('custom').onsubmit=e=>{
   e.preventDefault()
   const name=$('nick').value.trim()
   if(!name)return
   const other=actors.find(a=>a!==me&&a.skin===selected)
-  if(other)other.skin=me.skin
+  if(other){
+    other.skin=me.skin
+    other.body=me.body
+  }
   me.skin=selected
+  me.body=chosenBody
   me.tag.textContent=name
-  sprite(portrait,selected)
-  try{localStorage.setItem('village-profile',JSON.stringify({name,look:selected}))}catch{}
+  drawIcon(portrait,selected,chosenBody)
+  try{localStorage.setItem('village-profile',JSON.stringify({name,look:selected,body:chosenBody}))}catch{}
   $('profile').close()
   centerMe()
   speak(me,'반가워요!',true)
